@@ -1,0 +1,6 @@
+{
+  "name": "Social Science Study Hub",
+  "description": "CBSE Class 10 Board Exam Preparation platform (2026-2027) for History, Geography, Political Science, and Economics with chapter-wise question banks, 30M subject tests, 80M CBSE mock exams, interactive map practice, and performance analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

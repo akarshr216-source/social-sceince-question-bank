@@ -537,10 +537,13 @@ export default function App() {
 
         {route === 'maps' && (
           <MapPracticePage
-            onRecordMapAttempt={(mode, score, total) =>
+            onRecordMapAttempt={(mode, score, total, chapterId, difficulty) =>
               setProgress((p) => ({
                 ...p,
-                mapAttempts: [{ timestamp: Date.now(), mode, score, total }, ...p.mapAttempts].slice(0, 40),
+                mapAttempts: [
+                  { timestamp: Date.now(), mode, score, total, chapterId, difficulty },
+                  ...p.mapAttempts,
+                ].slice(0, 40),
               }))
             }
           />

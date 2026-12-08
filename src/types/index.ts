@@ -322,8 +322,27 @@ export interface StudentProgress {
     mode: 'history' | 'geography' | 'mixed';
     score: number;
     total: number;
+    chapterId?: string;
+    difficulty?: DifficultyLevel | 'all';
   }[];
 }
+
+export type MapFeatureType =
+  | 'history-centre'
+  | 'soil-region'
+  | 'dam'
+  | 'crop-region'
+  | 'crop-state'
+  | 'iron-mine'
+  | 'coal-mine'
+  | 'oil-field'
+  | 'thermal-plant'
+  | 'nuclear-plant'
+  | 'cotton-centre'
+  | 'steel-plant'
+  | 'stpi'
+  | 'port'
+  | 'airport';
 
 export interface MapLocationItem {
   id: string;
@@ -333,7 +352,10 @@ export interface MapLocationItem {
   category:
     | 'INC Sessions'
     | 'National Movement Centres'
+    | 'Major Soil Types'
     | 'Major Dams'
+    | 'Major Rice & Wheat Areas'
+    | 'Major Crop Producer States'
     | 'Iron Ore Mines'
     | 'Coal Mines'
     | 'Oil Fields'
@@ -343,12 +365,18 @@ export interface MapLocationItem {
     | 'Iron & Steel Plants'
     | 'Software Technology Parks'
     | 'Major Sea Ports'
-    | 'International Airports'
-    | 'Major Crop Producer States';
+    | 'International Airports';
+  featureType: MapFeatureType;
+  mapAction: 'Locate & Label' | 'Identify Only';
+  difficulty: DifficultyLevel;
   chapterId: string;
   chapterName: string;
+  lat: number;
+  lon: number;
   x: number;
   y: number;
+  regionPolygons?: [number, number][][];
+  regionColor?: string;
   significance: string;
   examPrompt: string;
   yearOrDetail?: string;

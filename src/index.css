@@ -46,14 +46,25 @@
   transform: rotateY(180deg);
 }
 
-/* Print layout for downloadable question papers & answer keys */
+/* Print layout for downloadable question papers, answer keys & A4 outline maps */
+.print-only {
+  display: none;
+}
+
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
   body {
     background: #ffffff !important;
     color: #000000 !important;
   }
   .no-print {
     display: none !important;
+  }
+  .print-only {
+    display: block !important;
   }
   .print-page-break {
     break-before: page;

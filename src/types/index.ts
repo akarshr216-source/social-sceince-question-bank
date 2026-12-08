@@ -325,6 +325,42 @@ export interface StudentProgress {
     chapterId?: string;
     difficulty?: DifficultyLevel | 'all';
   }[];
+  mapCategoryStats?: Record<string, MapCategoryStats>;
+}
+
+export type MapExamMode = 'learn' | 'practice' | 'blank' | 'timed' | 'random' | 'revision';
+
+export type MapCategoryKey =
+  | 'hist-all'
+  | 'hist-congress'
+  | 'hist-movements'
+  | 'geo-1'
+  | 'geo-3'
+  | 'geo-4'
+  | 'geo-5'
+  | 'geo-6'
+  | 'geo-7'
+  | 'combined';
+
+export interface MapCategoryAttemptRecord {
+  timestamp: number;
+  mode: MapExamMode;
+  score: number;
+  total: number;
+  percentage: number;
+  durationSeconds?: number;
+}
+
+export interface MapCategoryStats {
+  categoryKey: MapCategoryKey;
+  subject: 'history' | 'geography' | 'mixed';
+  questionsAttempted: number;
+  correctAnswers: number;
+  incorrectAnswers: number;
+  bestScorePct: number;
+  masteredLocationIds: string[];
+  revisionLocationIds: string[];
+  attempts: MapCategoryAttemptRecord[];
 }
 
 export type MapFeatureType =

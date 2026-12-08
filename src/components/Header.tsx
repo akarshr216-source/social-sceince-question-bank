@@ -17,7 +17,7 @@ const NAV_ITEMS: { route: AppRoute; label: string }[] = [
   { route: 'full-mock', label: 'Full Mock' },
   { route: 'question-bank', label: 'Question Bank' },
   { route: 'ai-generator', label: 'AI Generator' },
-  { route: 'maps', label: 'Map Lab' },
+  { route: 'maps', label: 'Map Centre' },
   { route: 'syllabus-audit', label: 'Syllabus Audit' },
   { route: 'dashboard', label: 'Dashboard' },
 ];

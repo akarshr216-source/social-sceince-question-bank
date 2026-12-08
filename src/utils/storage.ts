@@ -31,6 +31,7 @@ export function createInitialProgress(): StudentProgress {
     quizAttempts: [],
     formalAttempts: [],
     mapAttempts: [],
+    mapCategoryStats: {},
   };
 }
 
@@ -55,6 +56,10 @@ export function loadProgress(): StudentProgress {
       quizAttempts: Array.isArray(parsed.quizAttempts) ? parsed.quizAttempts : [],
       formalAttempts: Array.isArray(parsed.formalAttempts) ? parsed.formalAttempts : [],
       mapAttempts: Array.isArray(parsed.mapAttempts) ? parsed.mapAttempts : [],
+      mapCategoryStats:
+        parsed.mapCategoryStats && typeof parsed.mapCategoryStats === 'object'
+          ? parsed.mapCategoryStats
+          : {},
     };
   } catch {
     return createInitialProgress();

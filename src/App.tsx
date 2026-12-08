@@ -7,6 +7,7 @@ import { FormalExamResults } from './components/FormalExamResults';
 import { FormalExamRunner } from './components/FormalExamRunner';
 import { FormalExamSolutions } from './components/FormalExamSolutions';
 import { Header } from './components/Header';
+import { MapAttemptCommitPayload } from './components/MapCategoryWorkspace';
 import { QuizResults } from './components/QuizResults';
 import { QuizRunner } from './components/QuizRunner';
 import { DashboardPage } from './dashboard/DashboardPage';
@@ -29,6 +30,7 @@ import {
   DifficultyLevel,
   FormalTestAttempt,
   FullBoardPaper,
+  MapCategoryStats,
   QuestionItem,
   QuizAttemptRecord,
   QuizConfig,
@@ -289,6 +291,79 @@ export default function App() {
     navigate('quiz-results');
   };
 
+  const handleCommitMapAttempt = (payload: MapAttemptCommitPayload) => {
+    const pct = payload.total > 0 ? Math.round((payload.score / payload.total) * 100) : 0;
+    const wrongCount = Math.max(0, payload.total - payload.score);
+
+    setProgress((p) => {
+      const prevMap = p.mapCategoryStats ?? {};
+      const existing: MapCategoryStats = prevMap[payload.categoryKey] ?? {
+        categoryKey: payload.categoryKey,
+        questionsAttempted: 0,
+        correctAnswers: 0,
+        incorrectAnswers: 0,
+        bestScorePct: 0,
+        masteredLocationIds: [],
+        revisionLocationIds: [],
+        attempts: [],
+      };
+
+      const masteredSet = new Set(existing.masteredLocationIds);
+      const revisionSet = new Set(existing.revisionLocationIds);
+
+      for (const id of payload.correctLocationIds) {
+        masteredSet.add(id);
+        revisionSet.delete(id);
+      }
+      for (const id of payload.incorrectLocationIds) {
+        revisionSet.add(id);
+        masteredSet.delete(id);
+      }
+
+      const updatedCategoryStats: MapCategoryStats = {
+        ...existing,
+        questionsAttempted: existing.questionsAttempted + payload.total,
+        correctAnswers: existing.correctAnswers + payload.score,
+        incorrectAnswers: existing.incorrectAnswers + wrongCount,
+        bestScorePct: Math.max(existing.bestScorePct, pct),
+        masteredLocationIds: Array.from(masteredSet),
+        revisionLocationIds: Array.from(revisionSet),
+        attempts: [
+          {
+            timestamp: Date.now(),
+            mode: payload.mode,
+            score: payload.score,
+            total: payload.total,
+            percentage: pct,
+            correctLocationIds: payload.correctLocationIds,
+            incorrectLocationIds: payload.incorrectLocationIds,
+            durationSeconds: payload.durationSeconds,
+          },
+          ...existing.attempts,
+        ].slice(0, 30),
+      };
+
+      return {
+        ...p,
+        mapAttempts: [
+          {
+            timestamp: Date.now(),
+            mode: payload.subject,
+            score: payload.score,
+            total: payload.total,
+            chapterId: payload.chapterId,
+            difficulty: payload.difficulty,
+          },
+          ...p.mapAttempts,
+        ].slice(0, 60),
+        mapCategoryStats: {
+          ...prevMap,
+          [payload.categoryKey]: updatedCategoryStats,
+        },
+      };
+    });
+  };
+
   const activeBoardPaperResolved = activeBoardPaper ?? getAllBoardPapers()[0];
 
   return (
@@ -537,15 +612,8 @@ export default function App() {
 
         {route === 'maps' && (
           <MapPracticePage
-            onRecordMapAttempt={(mode, score, total, chapterId, difficulty) =>
-              setProgress((p) => ({
-                ...p,
-                mapAttempts: [
-                  { timestamp: Date.now(), mode, score, total, chapterId, difficulty },
-                  ...p.mapAttempts,
-                ].slice(0, 40),
-              }))
-            }
+            progress={progress}
+            onCommitMapAttempt={handleCommitMapAttempt}
           />
         )}
 

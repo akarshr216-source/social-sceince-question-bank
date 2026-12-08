@@ -1,5 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Maximize2, Minus, Move, Plus, RotateCcw } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Expand, Focus, Minimize2, Minus, Move, Plus, RotateCcw } from 'lucide-react';
 import { coordsToSvgPath } from '../data/mapData';
 import {
   SOI_A4_VIEWBOX,
@@ -33,6 +33,10 @@ export interface IndiaMapSvgProps {
   sheetTitle?: string;
   a4Frame?: boolean;
   interactiveControls?: boolean;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
+  focusTarget?: { id: string; nonce: number } | null;
+  resetViewNonce?: number;
 }
 
 const DEFAULT_VB = SOI_INTERACTIVE_VIEWBOX;
@@ -212,6 +216,10 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
   sheetTitle,
   a4Frame = false,
   interactiveControls = true,
+  isFullscreen = false,
+  onToggleFullscreen,
+  focusTarget,
+  resetViewNonce,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [vb, setVb] = useState(DEFAULT_VB);
@@ -268,6 +276,20 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
     const h = w * (DEFAULT_VB.h / DEFAULT_VB.w);
     setVb(clampViewBox(target.x - w / 2, target.y - h / 2, w, h));
   };
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    const target = locations.find((l) => l.id === focusTarget.id);
+    if (!target) return;
+    const w = 210;
+    const h = w * (DEFAULT_VB.h / DEFAULT_VB.w);
+    setVb(clampViewBox(target.x - w / 2, target.y - h / 2, w, h));
+  }, [focusTarget, locations]);
+
+  useEffect(() => {
+    if (resetViewNonce === undefined || resetViewNonce === 0) return;
+    setVb(DEFAULT_VB);
+  }, [resetViewNonce]);
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!interactiveControls) return;
@@ -386,7 +408,7 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
               aria-label="Zoom to active location"
               className="flex h-8 w-8 items-center justify-center rounded-lg text-sky-700 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors"
             >
-              <Maximize2 className="h-3.5 w-3.5" />
+              <Focus className="h-3.5 w-3.5" />
             </button>
           )}
           <button
@@ -398,6 +420,17 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen map'}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen map'}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+            >
+              {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Expand className="h-3.5 w-3.5" />}
+            </button>
+          )}
         </div>
       )}
 
@@ -417,7 +450,7 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        className={`w-full h-auto max-h-[700px] select-none touch-none ${
+        className={`w-full h-auto ${isFullscreen ? 'max-h-[calc(100vh-145px)]' : 'max-h-[700px]'} select-none touch-none ${
           interactiveControls && !a4Frame ? 'cursor-grab active:cursor-grabbing' : ''
         }`}
         role="img"

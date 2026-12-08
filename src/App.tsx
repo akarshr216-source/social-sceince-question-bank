@@ -299,6 +299,7 @@ export default function App() {
       const prevMap = p.mapCategoryStats ?? {};
       const existing: MapCategoryStats = prevMap[payload.categoryKey] ?? {
         categoryKey: payload.categoryKey,
+        subject: payload.subject,
         questionsAttempted: 0,
         correctAnswers: 0,
         incorrectAnswers: 0,
@@ -785,6 +786,7 @@ export default function App() {
               );
             }}
             onStartMock={() => navigate('full-mock')}
+            onOpenMapCentre={() => navigate('maps')}
             onResetProgress={() => {
               const fresh = createInitialProgress();
               setProgress(fresh);

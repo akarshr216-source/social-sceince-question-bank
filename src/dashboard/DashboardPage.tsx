@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Award, BarChart3, Flame, Play, RotateCcw, TrendingUp } from 'lucide-react';
+import { Award, BarChart3, Flame, MapPin, Play, RotateCcw, TrendingUp } from 'lucide-react';
+import { MAP_CATEGORIES } from '../data/mapCategories';
 import { CHAPTERS, SUBJECT_METAS, SUBJECT_ORDER } from '../data/syllabus';
 import { DifficultyLevel, FormalTestAttempt, QuizAttemptRecord, StudentProgress, SubjectId } from '../types';
 import { computeOverallStats } from '../utils/storage';
@@ -10,6 +11,7 @@ interface DashboardPageProps {
   onInspectQuizAttempt: (attempt: QuizAttemptRecord) => void;
   onDrillWeakChapter: (chapterId: string) => void;
   onStartMock: () => void;
+  onOpenMapCentre?: () => void;
   onResetProgress: () => void;
 }
 
@@ -19,6 +21,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   onInspectQuizAttempt,
   onDrillWeakChapter,
   onStartMock,
+  onOpenMapCentre,
   onResetProgress,
 }) => {
   const stats = useMemo(() => computeOverallStats(progress), [progress]);
@@ -359,6 +362,84 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               )}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Chapter-Wise Map Practice & Revision Progress */}
+      <div className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#25221e] p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <MapPin className="h-5 w-5 text-emerald-600" />
+            <div>
+              <h2 className="font-display text-lg font-bold">Chapter-Wise Map Scores & Revision Progress</h2>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                Each CBSE 2026–27 chapter tracks its own markers, accuracy, mastered locations, and revision queue.
+              </p>
+            </div>
+          </div>
+          {onOpenMapCentre && (
+            <button
+              type="button"
+              onClick={onOpenMapCentre}
+              className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+            >
+              Open Map Practice Centre →
+            </button>
+          )}
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr className="border-b border-stone-200 dark:border-stone-800 text-stone-500">
+                <th className="py-2.5 pr-4">Chapter / Map Topic</th>
+                <th className="py-2.5 px-3 font-mono">Attempted</th>
+                <th className="py-2.5 px-3 font-mono">Accuracy</th>
+                <th className="py-2.5 px-3 font-mono">Best Score</th>
+                <th className="py-2.5 px-3 font-mono">Mastered</th>
+                <th className="py-2.5 pl-3 text-right font-mono">Needs Revision</th>
+              </tr>
+            </thead>
+            <tbody>
+              {MAP_CATEGORIES.map((cfg) => {
+                const st = progress.mapCategoryStats?.[cfg.key];
+                const totalLocs = cfg.getLocations().length;
+                const attempted = st?.questionsAttempted ?? 0;
+                if ((cfg.key === 'combined' || cfg.key === 'geo-all') && attempted === 0) return null;
+                const acc = attempted > 0 && st ? Math.round((st.correctAnswers / attempted) * 100) : null;
+                const best = st && st.attempts.length > 0 ? st.bestScorePct : null;
+                const mastered = st?.masteredLocationIds.length ?? 0;
+                const revise = st?.revisionLocationIds.length ?? 0;
+                return (
+                  <tr key={cfg.key} className="border-b last:border-b-0 border-stone-100 dark:border-stone-800/60">
+                    <td className="py-2.5 pr-4">
+                      <div className="font-medium text-stone-900 dark:text-stone-100">{cfg.title}</div>
+                      <div className="text-[11px] font-mono text-stone-500">{cfg.sectionCode}</div>
+                    </td>
+                    <td className="py-2.5 px-3 font-mono tabular-nums text-stone-700 dark:text-stone-300">
+                      {attempted}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                      {acc !== null ? `${acc}%` : '—'}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono tabular-nums text-stone-700 dark:text-stone-300">
+                      {best !== null ? `${best}%` : '—'}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono tabular-nums text-stone-700 dark:text-stone-300">
+                      {mastered}/{totalLocs}
+                    </td>
+                    <td
+                      className={`py-2.5 pl-3 text-right font-mono font-semibold tabular-nums ${
+                        revise > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-stone-400'
+                      }`}
+                    >
+                      {revise}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
 

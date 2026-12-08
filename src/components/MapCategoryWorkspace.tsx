@@ -303,6 +303,7 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
           const remainingWrong = quizPool.filter((l) => !answeredSet.has(l.id)).map((l) => l.id);
           const finalWrong = Array.from(new Set([...sessionIncorrectIds, ...remainingWrong]));
           setQuizFinished(true);
+          setRevealedIds(quizPool.map((l) => l.id));
           onCommitAttempt({
             categoryKey,
             subject: config.subject,
@@ -438,9 +439,16 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
 
   const handleSubmitQuizAnswer = (chosenId: string) => {
     if (pickedLocId || !currentQuizTarget || quizFinished) return;
-    setPickedLocId(chosenId);
-    setRevealedIds((prev) => Array.from(new Set([...prev, currentQuizTarget.id])));
-    if (chosenId === currentQuizTarget.id) {
+    const chosenLoc = mapLocationsForSvg.find((l) => l.id === chosenId) ?? categoryAllLocations.find((l) => l.id === chosenId);
+    const isCoLocatedSameDot =
+      practiceStyle === 'click-map' &&
+      chosenLoc !== undefined &&
+      Math.hypot(chosenLoc.x - currentQuizTarget.x, chosenLoc.y - currentQuizTarget.y) <= 2.5;
+
+    const resolvedChosenId = isCoLocatedSameDot ? currentQuizTarget.id : chosenId;
+    setPickedLocId(resolvedChosenId);
+    setRevealedIds([currentQuizTarget.id]);
+    if (resolvedChosenId === currentQuizTarget.id) {
       setQuizScore((s) => s + 1);
       setSessionCorrectIds((prev) => Array.from(new Set([...prev, currentQuizTarget.id])));
     } else {
@@ -451,13 +459,14 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
   const handleRevealQuizAnswer = () => {
     if (!currentQuizTarget || pickedLocId) return;
     setPickedLocId('__REVEALED__');
-    setRevealedIds((prev) => Array.from(new Set([...prev, currentQuizTarget.id])));
+    setRevealedIds([currentQuizTarget.id]);
     setSessionIncorrectIds((prev) => Array.from(new Set([...prev, currentQuizTarget.id])));
   };
 
   const handleNextQuizPrompt = () => {
     if (quizIdx + 1 >= quizPool.length) {
       setQuizFinished(true);
+      setRevealedIds(quizPool.map((l) => l.id));
       if (mode !== 'learn' && mode !== 'blank') {
         onCommitAttempt({
           categoryKey,
@@ -475,6 +484,7 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
     } else {
       setQuizIdx((i) => i + 1);
       setPickedLocId(null);
+      setRevealedIds([]);
     }
   };
 
@@ -516,11 +526,8 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
       });
       return tags;
     }
-    if ((mode === 'practice' || mode === 'random') && practiceStyle === 'mcq-pin' && currentQuizTarget) {
-      return { [currentQuizTarget.id]: '?' };
-    }
     return undefined;
-  }, [mode, blankPinPool, practiceStyle, currentQuizTarget]);
+  }, [mode, blankPinPool]);
 
   const mapLocationsForSvg = useMemo(() => {
     if (mode === 'blank') return blankPinPool;
@@ -534,14 +541,20 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
   }, [mode, blankPinPool, practiceStyle, currentQuizTarget, quizPool.length, activeLocations]);
 
   const toggleShowAnswers = () => {
-    const next = !showAnswersOverlay;
-    setShowAnswersOverlay(next);
-    if (mode === 'blank') {
-      setRevealedIds(next ? blankPinPool.map((l) => l.id) : []);
-    } else if (mode === 'learn') {
+    if (mode === 'learn') {
+      const next = !showAnswersOverlay;
+      setShowAnswersOverlay(next);
       setShowLabels(next);
-    } else {
-      setRevealedIds(next ? mapLocationsForSvg.map((l) => l.id) : []);
+      return;
+    }
+    if (mode === 'blank') {
+      const next = !showAnswersOverlay;
+      setShowAnswersOverlay(next);
+      setRevealedIds(next ? blankPinPool.map((l) => l.id) : []);
+      return;
+    }
+    if (!quizFinished && currentQuizTarget && !pickedLocId) {
+      handleRevealQuizAnswer();
     }
   };
 
@@ -771,17 +784,22 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
         {/* Sub-layers, Location Search & Map Controls */}
         <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#25221e] p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Search for Prescribed Location */}
+            {/* Search for Prescribed Location (Learn Mode only to prevent quiz spoilers) */}
             <div className="relative w-full sm:w-80">
               <Search className="h-3.5 w-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                value={searchQuery}
+                disabled={mode !== 'learn'}
+                value={mode === 'learn' ? searchQuery : ''}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search prescribed location or state..."
-                className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-[#1c1a17] pl-8 pr-8 py-1.5 text-xs text-stone-900 dark:text-stone-100 focus:border-emerald-600 focus:outline-none"
+                placeholder={
+                  mode === 'learn'
+                    ? 'Search prescribed location or state...'
+                    : 'Search paused during quiz & revision'
+                }
+                className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-[#1c1a17] pl-8 pr-8 py-1.5 text-xs text-stone-900 dark:text-stone-100 focus:border-emerald-600 focus:outline-none disabled:opacity-60"
               />
-              {searchQuery && (
+              {mode === 'learn' && searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
@@ -791,7 +809,7 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
-              {searchMatches.length > 0 && (
+              {mode === 'learn' && searchMatches.length > 0 && (
                 <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#1c1a17] shadow-lg max-h-56 overflow-y-auto">
                   {searchMatches.map((loc) => (
                     <button
@@ -814,29 +832,41 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
                 <Layers className="h-3.5 w-3.5" />
                 Map Controls:
               </span>
-              <button
-                type="button"
-                onClick={() => setShowLabels((v) => !v)}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium border ${
-                  showLabels
-                    ? 'border-emerald-600 bg-emerald-600 text-white'
-                    : 'border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300'
-                }`}
-              >
-                {showLabels ? 'Hide Labels' : 'Show Labels'}
-              </button>
-              <button
-                type="button"
-                onClick={toggleShowAnswers}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border ${
-                  showAnswersOverlay
-                    ? 'border-amber-600 bg-amber-600 text-white'
-                    : 'border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300'
-                }`}
-              >
-                {showAnswersOverlay ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                {showAnswersOverlay ? 'Hide Answers' : 'Show Answers'}
-              </button>
+              {mode === 'learn' ? (
+                <button
+                  type="button"
+                  onClick={() => setShowLabels((v) => !v)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium border ${
+                    showLabels
+                      ? 'border-emerald-600 bg-emerald-600 text-white'
+                      : 'border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300'
+                  }`}
+                >
+                  {showLabels ? 'Hide Labels' : 'Show Labels'}
+                </button>
+              ) : (
+                <span className="px-2 py-1 text-[11px] font-mono text-stone-500 dark:text-stone-400">
+                  Markers only (labels hidden)
+                </span>
+              )}
+              {(mode === 'learn' || mode === 'blank' || (!quizFinished && !pickedLocId && currentQuizTarget)) && (
+                <button
+                  type="button"
+                  onClick={toggleShowAnswers}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border ${
+                    showAnswersOverlay
+                      ? 'border-amber-600 bg-amber-600 text-white'
+                      : 'border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300'
+                  }`}
+                >
+                  {showAnswersOverlay ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                  {mode === 'blank' || mode === 'learn'
+                    ? showAnswersOverlay
+                      ? 'Hide Answers'
+                      : 'Show Answers'
+                    : 'Show Answer'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setShowStateBoundaries((v) => !v)}
@@ -940,17 +970,13 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
             <IndiaMapSvg
               svgRef={svgRef}
               locations={mapLocationsForSvg}
-              selectedId={
-                mode === 'learn'
-                  ? selectedLoc?.id
-                  : mode === 'blank'
-                    ? activeBlankPinId
-                    : null
-              }
+              selectedId={mode === 'learn' ? selectedLoc?.id : null}
               highlightedId={
-                (mode === 'practice' || mode === 'random') && practiceStyle === 'mcq-pin'
-                  ? currentQuizTarget?.id
-                  : null
+                mode === 'blank'
+                  ? activeBlankPinId
+                  : (mode === 'practice' || mode === 'random') && practiceStyle === 'mcq-pin'
+                    ? currentQuizTarget?.id
+                    : null
               }
               correctId={pickedLocId && currentQuizTarget ? currentQuizTarget.id : null}
               wrongId={
@@ -963,7 +989,13 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
               }
               revealedIds={revealedIds}
               showMarkers={showMarkers}
-              showLabels={showLabels || showAnswersOverlay}
+              showLabels={mode === 'learn' && (showLabels || showAnswersOverlay)}
+              showSelectedLabel={mode === 'learn'}
+              priorityId={
+                mode !== 'learn' && mode !== 'blank' && !quizFinished && practiceStyle === 'click-map'
+                  ? currentQuizTarget?.id ?? null
+                  : null
+              }
               showStateBoundaries={showStateBoundaries}
               showRivers={showRivers}
               showGraticule={showGraticule}
@@ -1202,7 +1234,9 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
                           <span className="font-bold text-stone-900 dark:text-stone-100">
                             Pin ({tag}) · {loc.category}
                           </span>
-                          <span className="text-stone-500">{loc.state}</span>
+                          {(blankChecked || showAnswersOverlay) && (
+                            <span className="text-stone-500">{loc.state}</span>
+                          )}
                         </div>
                         <input
                           type="text"
@@ -1385,19 +1419,17 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
                 <div className="space-y-1.5">
                   <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
                     {(mode === 'practice' || mode === 'random') && practiceStyle === 'mcq-pin'
-                      ? 'Identify the highlighted blue pin marked (?) on the map:'
-                      : 'Click the exact matching location on the Survey of India map:'}
+                      ? 'Identify the highlighted blue marker on the map:'
+                      : 'Click the exact matching location marker on the Survey of India map:'}
                   </div>
                   <h2 className="font-display text-xl font-bold text-stone-900 dark:text-stone-50">
                     {(mode === 'practice' || mode === 'random') && practiceStyle === 'mcq-pin'
-                      ? `Which ${currentQuizTarget.category.replace(/s$/, '')} is marked (?) here?`
+                      ? `Which ${currentQuizTarget.category.replace(/s$/, '')} is marked on the map?`
                       : currentQuizTarget.examPrompt}
                   </h2>
                   <p className="text-xs font-mono text-stone-500 dark:text-stone-400">
                     {currentQuizTarget.chapterName} · {currentQuizTarget.difficulty}
-                    {(mode === 'practice' || mode === 'random') && practiceStyle === 'mcq-pin'
-                      ? ` · ${currentQuizTarget.state}`
-                      : ''}
+                    {pickedLocId ? ` · ${currentQuizTarget.state}` : ''}
                   </p>
                 </div>
 
@@ -1435,10 +1467,10 @@ export const MapCategoryWorkspace: React.FC<MapCategoryWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={handleRevealQuizAnswer}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-400 hover:underline"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/30 px-3 py-1.5 text-xs font-semibold text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/40"
                   >
                     <Eye className="h-3.5 w-3.5" />
-                    Reveal Answer on Map
+                    Show Answer
                   </button>
                 )}
 

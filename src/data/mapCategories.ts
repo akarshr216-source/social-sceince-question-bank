@@ -72,17 +72,17 @@ export const MAP_SUBJECT_CARDS: MapSubjectCardInfo[] = [
 ];
 
 export const MAP_CATEGORIES: MapCategoryConfig[] = [
-  // ================= HISTORY (STRICTLY SEPARATED FROM GEOGRAPHY) =================
+  // ================= HISTORY (CHAPTER 2 + SUB-CATEGORIES) =================
   {
     key: 'hist-all',
     subject: 'history',
-    sectionCode: 'History · Ch 2',
-    title: 'Nationalism in India (Complete)',
-    subtitle: 'All 8 Prescribed History Locations',
+    sectionCode: 'History · Ch 2 · Combined Revision',
+    title: 'Combined History Revision Map (Nationalism in India)',
+    subtitle: 'All 8 Prescribed History Locations · INC Sessions + Movement Centres',
     chapterId: 'hist-2',
-    examRule: 'Locating & Labelling / Identification · 2 Marks',
+    examRule: 'Optional Combined History Revision · 2 Marks',
     description:
-      'Complete CBSE Board Exam History map syllabus covering all three Congress sessions and five major Satyagraha and mass-movement centres.',
+      'Optional combined revision map for History bringing together all three Congress sessions and five National Movement centres from Chapter 2 (Nationalism in India).',
     subLayers: [
       { id: 'all', label: 'All History Centres (8)', filter: () => true },
       {
@@ -157,11 +157,11 @@ export const MAP_CATEGORIES: MapCategoryConfig[] = [
       ),
   },
 
-  // ================= GEOGRAPHY (A THROUGH F BY OFFICIAL CHAPTERS) =================
+  // ================= GEOGRAPHY (SEPARATED CHAPTER BY CHAPTER + OPTIONAL COMBINED) =================
   {
     key: 'geo-1',
     subject: 'geography',
-    sectionCode: 'A · Resources & Development',
+    sectionCode: 'Ch 1 · Resources & Development',
     title: 'Major Soil Types of India',
     subtitle: 'Alluvial · Black · Red & Yellow · Laterite · Arid · Forest & Mountainous',
     chapterId: 'geo-1',
@@ -173,7 +173,7 @@ export const MAP_CATEGORIES: MapCategoryConfig[] = [
   {
     key: 'geo-3',
     subject: 'geography',
-    sectionCode: 'B · Water Resources',
+    sectionCode: 'Ch 3 · Water Resources',
     title: 'Major Dams & Multipurpose Projects',
     subtitle: 'Salal · Bhakra Nangal · Tehri · Rana Pratap Sagar · Sardar Sarovar · Hirakud · Nagarjuna Sagar · Tungabhadra',
     chapterId: 'geo-3',
@@ -185,7 +185,7 @@ export const MAP_CATEGORIES: MapCategoryConfig[] = [
   {
     key: 'geo-4',
     subject: 'geography',
-    sectionCode: 'C · Agriculture',
+    sectionCode: 'Ch 4 · Agriculture',
     title: 'Major Rice, Wheat & Crop Producing States',
     subtitle: 'Rice & Wheat Areas · Sugarcane · Tea · Coffee · Rubber · Cotton · Jute',
     chapterId: 'geo-4',
@@ -210,13 +210,13 @@ export const MAP_CATEGORIES: MapCategoryConfig[] = [
   {
     key: 'geo-5',
     subject: 'geography',
-    sectionCode: 'D · Minerals & Energy',
+    sectionCode: 'Ch 5 · Minerals & Energy Resources',
     title: 'Mines, Oil Fields & Power Plants',
     subtitle: 'Iron Ore (5) · Coal (4) · Oil Fields (6) · Thermal (3) · Nuclear (4)',
     chapterId: 'geo-5',
     examRule: 'Mines/Oil: Identification Only · Power Plants: Locating & Labelling',
     description:
-      'Practice every prescribed mineral and energy site across five dedicated sub-layers: Iron Ore mines, Coal mines, Oil fields, Thermal plants, and Nuclear power stations.',
+      'Practice every prescribed mineral and energy site across five dedicated category sub-layers: Iron Ore mines, Coal mines, Oil fields, Thermal plants, and Nuclear power stations.',
     subLayers: [
       { id: 'all', label: 'All Energy & Mineral Sites (22)', filter: () => true },
       { id: 'iron', label: 'Iron Ore Mines (5)', filter: (l) => l.category === 'Iron Ore Mines' },
@@ -230,7 +230,7 @@ export const MAP_CATEGORIES: MapCategoryConfig[] = [
   {
     key: 'geo-6',
     subject: 'geography',
-    sectionCode: 'E · Manufacturing Industries',
+    sectionCode: 'Ch 6 · Manufacturing Industries',
     title: 'Cotton Textiles, Steel Plants & Software Parks',
     subtitle: 'Cotton (5) · Iron & Steel (6) · Software Technology Parks (8)',
     chapterId: 'geo-6',
@@ -248,11 +248,11 @@ export const MAP_CATEGORIES: MapCategoryConfig[] = [
   {
     key: 'geo-7',
     subject: 'geography',
-    sectionCode: 'F · Lifelines of National Economy',
+    sectionCode: 'Ch 7 · Lifelines of National Economy',
     title: 'Major Sea Ports & International Airports',
     subtitle: '10 Major Sea Ports · 6 International Airports (Theory Excluded)',
     chapterId: 'geo-7',
-    examRule: 'Locating & Labelling ONLY (Chapter Theory Excluded from Board Exam)',
+    examRule: 'Locating & Labelling ONLY (Chapter Theory Excluded)',
     description:
       'Complete CBSE 2026–27 Lifelines map list: 10 coastal Sea Ports from Kandla to Haldia and 6 prescribed International Airports.',
     subLayers: [
@@ -261,6 +261,27 @@ export const MAP_CATEGORIES: MapCategoryConfig[] = [
       { id: 'airports', label: 'International Airports (6)', filter: (l) => l.category === 'International Airports' },
     ],
     getLocations: () => MAP_LOCATIONS.filter((l) => l.chapterId === 'geo-7'),
+  },
+  {
+    key: 'geo-all',
+    subject: 'geography',
+    sectionCode: 'Optional · Combined Geography Revision',
+    title: 'Combined Geography Revision Map (Ch 1, 3, 4, 5, 6 & 7)',
+    subtitle: 'All 79 Prescribed Geography Map Locations · Optional Subject-Wide Drill',
+    chapterId: 'geo-all',
+    examRule: 'Optional Combined Geography Revision · 3 Marks',
+    description:
+      'Optional combined revision map uniting all six map-eligible Geography chapters (Soil Types, Dams, Agriculture, Minerals & Energy, Manufacturing Industries, and Lifelines) for final subject revision.',
+    subLayers: [
+      { id: 'all', label: 'All Geography Items (79)', filter: () => true },
+      { id: 'geo-1', label: 'Ch 1 Soils (6)', filter: (l) => l.chapterId === 'geo-1' },
+      { id: 'geo-3', label: 'Ch 3 Dams (8)', filter: (l) => l.chapterId === 'geo-3' },
+      { id: 'geo-4', label: 'Ch 4 Agriculture (8)', filter: (l) => l.chapterId === 'geo-4' },
+      { id: 'geo-5', label: 'Ch 5 Minerals & Energy (22)', filter: (l) => l.chapterId === 'geo-5' },
+      { id: 'geo-6', label: 'Ch 6 Industries (19)', filter: (l) => l.chapterId === 'geo-6' },
+      { id: 'geo-7', label: 'Ch 7 Lifelines (16)', filter: (l) => l.chapterId === 'geo-7' },
+    ],
+    getLocations: () => MAP_LOCATIONS.filter((l) => l.subject === 'geography'),
   },
 
   // ================= OPTIONAL COMBINED REVISION MAP =================

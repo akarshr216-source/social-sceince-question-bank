@@ -340,6 +340,7 @@ export type MapCategoryKey =
   | 'geo-5'
   | 'geo-6'
   | 'geo-7'
+  | 'geo-all'
   | 'combined';
 
 export interface MapCategoryAttemptRecord {
@@ -348,6 +349,8 @@ export interface MapCategoryAttemptRecord {
   score: number;
   total: number;
   percentage: number;
+  correctLocationIds?: string[];
+  incorrectLocationIds?: string[];
   durationSeconds?: number;
 }
 

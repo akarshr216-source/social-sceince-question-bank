@@ -23,6 +23,8 @@ export interface IndiaMapSvgProps {
   revealedIds?: string[];
   showMarkers?: boolean;
   showLabels?: boolean;
+  showSelectedLabel?: boolean;
+  priorityId?: string | null;
   showStateBoundaries?: boolean;
   showRivers?: boolean;
   showGraticule?: boolean;
@@ -206,6 +208,8 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
   revealedIds = [],
   showMarkers = true,
   showLabels = false,
+  showSelectedLabel = true,
+  priorityId = null,
   showStateBoundaries = true,
   showRivers = false,
   showGraticule = true,
@@ -337,7 +341,7 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
 
   const regionShapes = useMemo(() => {
     if (!showRegions) return [];
-    const out: { id: string; paths: string[]; color: string; active: boolean }[] = [];
+    const out: { loc: MapLocationItem; paths: string[]; color: string; active: boolean }[] = [];
     for (const loc of locations) {
       if (!loc.regionPolygons || loc.regionPolygons.length === 0) continue;
       const isFocused =
@@ -346,7 +350,7 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
         correctId === loc.id ||
         revealedIds.includes(loc.id);
       out.push({
-        id: loc.id,
+        loc,
         paths: loc.regionPolygons.map((poly) => coordsToSvgPath(poly, true)),
         color: loc.regionColor || '#16a34a',
         active: isFocused,
@@ -354,6 +358,13 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
     }
     return out;
   }, [locations, showRegions, selectedId, highlightedId, correctId, revealedIds]);
+
+  const orderedLocations = useMemo(() => {
+    if (!priorityId) return locations;
+    const target = locations.find((l) => l.id === priorityId);
+    if (!target) return locations;
+    return [...locations.filter((l) => l.id !== priorityId), target];
+  }, [locations, priorityId]);
 
   const activeViewBox = a4Frame
     ? SOI_A4_VIEWBOX
@@ -551,7 +562,16 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
               const anyFocused = regionShapes.some((r) => r.active);
               const opacity = anyFocused ? (reg.active ? 0.38 : 0.1) : 0.24;
               return (
-                <g key={`reg-${reg.id}`}>
+                <g
+                  key={`reg-${reg.loc.id}`}
+                  onClick={(e) => {
+                    if (dragRef.current.moved) return;
+                    if (!onSelectLocation) return;
+                    e.stopPropagation();
+                    onSelectLocation(reg.loc);
+                  }}
+                  className={onSelectLocation ? 'cursor-pointer' : ''}
+                >
                   {reg.paths.map((p, idx) => (
                     <path
                       key={idx}
@@ -622,7 +642,7 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
 
         {/* Prescribed CBSE Markers */}
         {showMarkers &&
-          locations.map((loc) => {
+          orderedLocations.map((loc) => {
             const isSelected = selectedId === loc.id;
             const isHighlighted = highlightedId === loc.id;
             const isCorrect = correctId === loc.id;
@@ -641,7 +661,7 @@ export const IndiaMapSvg: React.FC<IndiaMapSvgProps> = ({
                 : markerScale;
 
             const shouldShowName =
-              showLabels || isSelected || isCorrect || isRevealed;
+              showLabels || (isSelected && showSelectedLabel) || isCorrect || isRevealed;
 
             const displayText = blankTag && !shouldShowName
               ? blankTag
